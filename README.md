@@ -1,36 +1,62 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# ADVIS — Deposit Advice OCR & Analytics
 
-## Getting Started
+Finance teams receive time-deposit advice slips from many banks as PDFs or scans. ADVIS reads them with OCR and AI, extracts the fields (bank, account, amount, rate, term, maturity date), stores them as clean data, and shows a dashboard of the deposit portfolio. That ends the manual retyping into spreadsheets.
 
-First, run the development server:
+<!-- ![ADVIS dashboard](docs/screenshot.png) -->
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+## Features
+
+- **Upload** deposit advice documents (`/upload`)
+- **OCR + AI extraction** through an n8n workflow: intake → OCR → field extraction → validation → database
+- **Dashboard** of totals, maturities and per-bank breakdown (`/dashboard`)
+- **Reports table** with sorting and filtering (TanStack Table)
+- **Auth** (sign-up, login, session) with each user's data scoped to them
+
+## Architecture
+
+```
+Upload ─► Next.js API ─► n8n webhook ─► OCR ─► AI extraction ─► validation ─► Supabase
+                                                                                  │
+                         Dashboard / Reports ◄── /api/deposits/* ◄────────────────┘
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Design notes are in [`docs/`](docs/): Blueprint, API Reference, Implementation Phase 1 and UI Design System.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Tech stack
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Next.js 16 · React 19 · TypeScript · Tailwind CSS 4 · shadcn/ui · Supabase (Auth + Postgres) · n8n · Zod · TanStack Table
 
-## Learn More
+## Getting started
 
-To learn more about Next.js, take a look at the following resources:
+```bash
+git clone https://github.com/dhiazrionaldo/advis.git
+cd advis
+npm install
+cp .env.example .env.local
+npm run dev
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Set up the database by following [SETUP.md](SETUP.md).
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+| Variable | Purpose |
+|---|---|
+| `NEXT_PUBLIC_SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Supabase client |
+| `SUPABASE_SERVICE_ROLE_KEY` | Server-only admin access |
 
-## Deploy on Vercel
+## API
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+| Route | Purpose |
+|---|---|
+| `POST /api/auth/signup` · `login` · `logout` · `GET me` | Auth |
+| `POST /api/deposits/upload` | Send a document to the extraction pipeline |
+| `GET /api/deposits/list` | Extracted deposits |
+| `GET /api/deposits/dashboard` | Aggregated metrics |
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Roadmap
+
+- [ ] AI-written insights on the portfolio (maturity alerts, rate comparison)
+- [ ] Excel export
+
+## Author
+
+Built by **Dhiaz Rionaldo**, [RTECH INDO](https://www.rtechindo.com).
